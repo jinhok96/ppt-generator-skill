@@ -264,38 +264,3 @@ description: "고정된 디자인 시스템(Geist 스타일 컬러 + Freesentati
 13. 모든 차트·데이터 텍스트가 실제 편집 가능한 텍스트인지(래스터 이미지 아님) ✓
 14. §3 AI 티 체크리스트(번역투·클리셰·과잉수식) 위반 없는지 ✓
 15. 다크(`--ink`) 배경 슬라이드에서 텍스트·버튼이 제대로 반전됐는지 ✓
-
-### 산출물 자동 검증 (생성 도구 무관 — 결과 파일 자체를 검사)
-
-구조 검증 — 진짜 편집 가능한 pptx인지:
-```python
-from pptx import Presentation
-p = Presentation("output.pptx")
-for i, slide in enumerate(p.slides, 1):
-    print(f"--- slide {i}: {len(slide.shapes)} shapes ---")
-    for sh in slide.shapes:
-        if sh.has_text_frame and sh.text_frame.text.strip():
-            print(" ", sh.shape_type, sh.text_frame.text.strip()[:40])
-```
-슬라이드 하나가 `PICTURE` 한 개뿐이면 스크린샷으로 대체된 것입니다 — 생성 도구가 텍스트를 라이브 셰이프로 못 넣은 경우이니 원인을 확인합니다. `AUTO_SHAPE`/텍스트박스가 여러 개 나와야 정상입니다.
-
-폰트 임베드 검증:
-```bash
-unzip -l output.pptx | grep -iE "fontdata|Content_Types"
-```
-`ppt/fonts/fontN.fntdata`가 사용한 굵기 수만큼 있는지 확인합니다. 없다면 생성 도구의 폰트 임베드 옵션(예: PowerPoint "파일에 글꼴 포함" 저장 옵션)을 켰는지 확인합니다.
-
-비주얼 검증:
-```bash
-soffice --headless --convert-to pdf output.pptx
-pdftoppm -jpeg -r 150 output.pdf slide
-```
-위 디자인 준수 체크리스트 1~15번을 이미지로 대조합니다. 특히 텍스트/카드가 슬라이드 좌우 끝에서 잘리는 가로 오버플로우(최우선, §8 N단 공식 위반의 전형적 증상)·요소 겹침·카드 간격 ≥24px·바디 안 블록 사이의 비정상적 빈 공백(체크리스트 6번)·클리어런스 버퍼가 실제로 비어 있는지를 확인합니다.
-
-## 15. 의존성
-
-```bash
-pip install python-pptx --break-system-packages   # 구조 QA용
-```
-
-LibreOffice(`soffice`) + Poppler(`pdftoppm`) — 비주얼 QA용.
